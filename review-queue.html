@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Support inbox review queue</title>
+  <style>:root {
+  color-scheme: light;
+  --ink: #20213c;
+  --muted: #525570;
+  --line: #dcddeb;
+  --paper: #fff;
+  --purple: #542798;
+  --purple-pale: #f0e9fc;
+  --orange: #91401c;
+  --orange-pale: #fceee3;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #f4f3fa; }
+main { max-width: 1156px; margin: auto; padding: 30px 18px 0; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1 {
+  font-size: clamp(2rem, 5.1vw, 3.3rem);
+  line-height: 1.09;
+  letter-spacing: -.048em;
+}
+h2 { font-size: 1.48rem; line-height: 1.25; letter-spacing: -.026em; }
+h3 { font-size: 1.14rem; letter-spacing: -.018em; }
+.hero {
+  padding: 25px 31px;
+  border-radius: 18px;
+  color: white;
+  background: linear-gradient(120deg, #252042, #41265d);
+}
+.eyebrow, .tag { font-size: .73rem; font-weight: 750; letter-spacing: .135em; }
+.eyebrow { color: #e1c9ff; margin-bottom: 7px; }
+.hero > p:last-of-type { margin-top: 9px; color: #e8dff5; }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid #765d91;
+  margin-top: 19px;
+  padding-top: 14px;
+}
+.stat-grid > div + div { border-left: 1px solid #765d91; padding-left: 20px; }
+.stat-grid dt { color: #e8dff5; font-size: .9rem; }
+.stat-grid dd { font-size: 1.95rem; font-weight: 720; line-height: 1.12; }
+.comparison { margin-top: 21px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 9px; }
+.cards article { border: 1px solid var(--line); border-radius: 12px; padding: 13px 17px 15px; background: var(--paper); }
+.before .tag { color: var(--orange); }
+.after .tag { color: var(--purple); }
+.cards h3 { margin-top: 2px; }
+.cards p:not(.tag) { margin-top: 4px; color: var(--muted); font-size: .87rem; }
+.cards ul {
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cards li { border-radius: 5px; padding: 3px 7px; font-size: .77rem; font-weight: 600; }
+.before li { background: var(--orange-pale); color: var(--orange); }
+.after li { background: var(--purple-pale); color: var(--purple); }
+.queue {
+  overflow: hidden;
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.queue-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 12px 17px;
+}
+.queue-head p { color: var(--muted); font-size: .86rem; }
+.queue ul { list-style: none; margin: 0; padding: 0; }
+summary {
+  display: grid;
+  min-height: 46px;
+  grid-template-columns: 92px minmax(0, 1fr) 130px 67px;
+  align-items: center;
+  justify-items: start;
+  gap: 7px;
+  padding: 4px 17px;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker { display: none; }
+summary:hover, summary:focus-visible { background: #f4eefc; }
+summary:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
+.ticket-id { font: 650 .81rem "Consolas", monospace; }
+.subject { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; font-weight: 650; }
+.subject small { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; }
+.badge { border-radius: 5px; padding: 2px 6px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.badge.draft { color: var(--purple); background: var(--purple-pale); }
+.badge.review { color: var(--orange); background: var(--orange-pale); }
+.action { font-size: .78rem; color: var(--purple); font-weight: 700; }
+.action span { display: inline-block; font-size: 1.13em; }
+details[open] .action span { transform: rotate(90deg); }
+.ticket-detail { background: #faf9fd; border-top: 1px solid var(--line); padding: 14px 17px 15px; overflow-wrap: anywhere; }
+.ticket-detail h3 { margin-top: 12px; }
+.reason { font-weight: 650; }
+.draft-text { padding: 8px 10px; border-left: 3px solid #955dc9; background: var(--purple-pale); }
+.no-draft { color: var(--orange); margin-top: 4px; font-weight: 650; }
+.history { padding-inline-start: 22px; margin-bottom: 0; }
+.history li + li { margin-top: 9px; }
+.history blockquote { margin: 2px 0; white-space: pre-wrap; }
+.history p { color: var(--muted); font-size: .84rem; }
+footer { padding: 16px 0; color: var(--muted); font-size: .79rem; }
+@media (max-width: 690px) {
+  main { padding: 12px 10px 0; }
+  .hero { padding: 18px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-grid > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .cards { grid-template-columns: 1fr; gap: 7px; }
+  summary { grid-template-columns: 70px minmax(0, 1fr) auto; padding-inline: 10px; }
+  .action {
+    grid-column: 2 / -1;
+    padding-bottom: 3px;
+  }
+  .ticket-detail, .queue-head { padding-inline: 10px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <p class="eyebrow">E-COMMERCE OPERATIONS · FICTIONAL INBOX</p>
+    <h1>Support inbox review queue</h1>
+    <p>Routine questions get an unsent draft. Refunds, disputes and unclear requests go to a person.</p>
+    <dl class="stat-grid">
+      <div><dt>Unique tickets</dt><dd>12</dd></div>
+      <div><dt>Unsent drafts</dt><dd>4</dd></div>
+      <div><dt>Human review</dt><dd>8</dd></div>
+      <div><dt>Messages sent</dt><dd>0</dd></div>
+    </dl>
+  </header>
+  <section aria-labelledby="before-after" class="comparison">
+    <h2 id="before-after">From export to review</h2>
+    <div class="cards">
+      <article class="before">
+        <p class="tag">BEFORE</p>
+        <h3>14 export records received</h3>
+        <p>Routine questions, potential disputes and repeated IDs arrive together.</p>
+        <ul>
+          <li><b>1</b> identical ticket replay</li>
+          <li><b>1</b> reused ID with different content</li>
+        </ul>
+      </article>
+      <article class="after">
+        <p class="tag">AFTER</p>
+        <h3>12 tickets in the local queue</h3>
+        <p>Each ticket has a reason and history. Conflicting IDs go to review and any earlier draft is cleared.</p>
+        <ul><li>Shipping <b>4</b></li><li>Returns &amp; payments <b>4</b></li><li>Store help <b>4</b></li></ul>
+      </article>
+    </div>
+  </section>
+  <section aria-labelledby="queue-title" class="queue">
+    <div class="queue-head"><h2 id="queue-title">Review queue</h2><p>Open a ticket to inspect the message, reason and history.</p></div>
+    <ul>
+    <li><details id="SUP-101">
+      <summary>
+        <span class="ticket-id">SUP-101</span>
+        <span class="subject">Tracking link<small>Shipping</small></span>
+        <span class="badge draft">Draft pending</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Exact tracking-help request.</p>
+        <h3>Unsent draft</h3><p class="draft-text">You can look for the tracking link in your shipment confirmation or order page. If the link is missing or the status looks wrong, reply with your order reference so our team can take a look.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Tracking link</strong>
+          <blockquote>Where can I find my tracking link?</blockquote>
+          <p>Shipping · Draft pending · Exact tracking-help request. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-102">
+      <summary>
+        <span class="ticket-id">SUP-102</span>
+        <span class="subject">Refund request<small>Returns &amp; payments</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Refund, reimbursement or duplicate payment request.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Refund request</strong>
+          <blockquote>The linen runner arrived damaged. Please refund the $28.00 charge.</blockquote>
+          <p>Returns &amp; payments · Human review · Refund, reimbursement or duplicate payment request. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-103">
+      <summary>
+        <span class="ticket-id">SUP-103</span>
+        <span class="subject">Return instructions<small>Returns &amp; payments</small></span>
+        <span class="badge draft">Draft pending</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Exact request for return instructions.</p>
+        <h3>Unsent draft</h3><p class="draft-text">Please open your order in the order portal and look for return options. If you cannot find them, reply with your order reference so our team can explain the next steps.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Return instructions</strong>
+          <blockquote>How do I start a return?</blockquote>
+          <p>Returns &amp; payments · Draft pending · Exact request for return instructions. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-104">
+      <summary>
+        <span class="ticket-id">SUP-104</span>
+        <span class="subject">Unknown payment<small>Returns &amp; payments</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Payment dispute or unauthorized charge.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Unknown payment</strong>
+          <blockquote>I see an unauthorized charge from your store. I want to dispute it.</blockquote>
+          <p>Returns &amp; payments · Human review · Payment dispute or unauthorized charge. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-105">
+      <summary>
+        <span class="ticket-id">SUP-105</span>
+        <span class="subject">Tracking link<small>Shipping</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Request falls outside the exact routine policy.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Tracking link</strong>
+          <blockquote>It still has not arrived. What now?</blockquote>
+          <p>Shipping · Human review · Request falls outside the exact routine policy. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-106">
+      <summary>
+        <span class="ticket-id">SUP-106</span>
+        <span class="subject">Receipt copy<small>Store help</small></span>
+        <span class="badge draft">Draft pending</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Exact request for receipt instructions.</p>
+        <h3>Unsent draft</h3><p class="draft-text">Please check your order confirmation or order page for a receipt. If you cannot find it, reply with your order reference so our team can help.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Receipt copy</strong>
+          <blockquote>Where can I download my receipt?</blockquote>
+          <p>Store help · Draft pending · Exact request for receipt instructions. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-107">
+      <summary>
+        <span class="ticket-id">SUP-107</span>
+        <span class="subject">Delivery address<small>Shipping</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Order or address change requires an authorized reviewer.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Delivery address</strong>
+          <blockquote>Can you change the delivery address on my order? It is due to ship today.</blockquote>
+          <p>Shipping · Human review · Order or address change requires an authorized reviewer. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-108">
+      <summary>
+        <span class="ticket-id">SUP-108</span>
+        <span class="subject">Tracking link<small>Returns &amp; payments</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Refund, reimbursement or duplicate payment request.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Tracking link</strong>
+          <blockquote>Where can I find my tracking link? Also refund the shipping fee.</blockquote>
+          <p>Shipping · Human review · Refund, reimbursement or duplicate payment request. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-109">
+      <summary>
+        <span class="ticket-id">SUP-109</span>
+        <span class="subject">Gift note export<small>Store help</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Request falls outside the exact routine policy.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Gift note export</strong>
+          <blockquote>The gift note shows &lt;em&gt;Happy birthday&lt;/em&gt; &amp; &quot;rush&quot; instead of the text I typed. Can you check?</blockquote>
+          <p>Store help · Human review · Request falls outside the exact routine policy. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-110">
+      <summary>
+        <span class="ticket-id">SUP-110</span>
+        <span class="subject">Care instructions<small>Store help</small></span>
+        <span class="badge draft">Draft pending</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Exact request for care information.</p>
+        <h3>Unsent draft</h3><p class="draft-text">Please check the care section on the product page or the label supplied with the item. If those instructions are missing, reply with the product name so our team can check.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Care instructions</strong>
+          <blockquote>Where are the care instructions?</blockquote>
+          <p>Store help · Draft pending · Exact request for care information. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-111">
+      <summary>
+        <span class="ticket-id">SUP-111</span>
+        <span class="subject">Receipt copy<small>Store help</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Request falls outside the exact routine policy.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Receipt copy</strong>
+          <blockquote>Your checkout did something odd. Can someone look at it?</blockquote>
+          <p>Store help · Human review · Request falls outside the exact routine policy. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li>
+    <li><details id="SUP-112">
+      <summary>
+        <span class="ticket-id">SUP-112</span>
+        <span class="subject">Tracking link<small>Shipping</small></span>
+        <span class="badge review">Human review</span>
+        <span class="action">Details <span aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ticket-detail">
+        <p class="reason">Same ticket ID has different message content or metadata.</p>
+        <p class="no-draft">No draft available.</p>
+        <h3>Intake and decision history</h3>
+        <ol class="history"><li><strong>Tracking link</strong>
+          <blockquote>How do I track my order?</blockquote>
+          <p>Shipping · Draft pending · Exact tracking-help request. · Inbox policy v1</p></li><li><strong>Duplicate charge</strong>
+          <blockquote>I was charged twice for the same order. Please refund one payment.</blockquote>
+          <p>Returns &amp; payments · Human review · Same ticket ID has different message content or metadata. · Inbox policy v1</p></li></ol>
+      </div>
+    </details></li></ul>
+  </section>
+  <footer>Offline demonstration · Fixed templates · Inbox policy v1 · No outbound connector</footer>
+</main>
+</body>
+</html>

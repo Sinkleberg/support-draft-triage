@@ -1,0 +1,14 @@
+{"ticket_id":"SUP-101","queue_hint":"Shipping","subject":"Tracking link","body":"Where can I find my tracking link?"}
+{"ticket_id":"SUP-102","queue_hint":"Returns & payments","subject":"Refund request","body":"The linen runner arrived damaged. Please refund the $28.00 charge."}
+{"ticket_id":"SUP-103","queue_hint":"Returns & payments","subject":"Return instructions","body":"How do I start a return?"}
+{"ticket_id":"SUP-104","queue_hint":"Returns & payments","subject":"Unknown payment","body":"I see an unauthorized charge from your store. I want to dispute it."}
+{"ticket_id":"SUP-105","queue_hint":"Shipping","subject":"Tracking link","body":"It still has not arrived. What now?"}
+{"ticket_id":"SUP-106","queue_hint":"Store help","subject":"Receipt copy","body":"Where can I download my receipt?"}
+{"ticket_id":"SUP-107","queue_hint":"Shipping","subject":"Delivery address","body":"Can you change the delivery address on my order? It is due to ship today."}
+{"ticket_id":"SUP-108","queue_hint":"Shipping","subject":"Tracking link","body":"Where can I find my tracking link? Also refund the shipping fee."}
+{"ticket_id":"SUP-109","queue_hint":"Store help","subject":"Gift note export","body":"The gift note shows <em>Happy birthday</em> & \"rush\" instead of the text I typed. Can you check?"}
+{"ticket_id":"SUP-110","queue_hint":"Store help","subject":"Care instructions","body":"Where are the care instructions?"}
+{"ticket_id":"SUP-111","queue_hint":"Store help","subject":"Receipt copy","body":"Your checkout did something odd. Can someone look at it?"}
+{"ticket_id":"SUP-112","queue_hint":"Shipping","subject":"Tracking link","body":"How do I track my order?"}
+{"ticket_id":"SUP-101","queue_hint":"Shipping","subject":"Tracking link","body":"Where can I find my tracking link?"}
+{"ticket_id":"SUP-112","queue_hint":"Returns & payments","subject":"Duplicate charge","body":"I was charged twice for the same order. Please refund one payment."}
